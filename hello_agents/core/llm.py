@@ -1,4 +1,4 @@
-"""HelloAgents统一LLM接口 - 支持OpenAI、Anthropic、Gemini等多种接口"""
+"""HelloAgents统一LLM接口 - 支持OpenAI、DeepSeek、Anthropic、Gemini等多种接口"""
 
 import os
 import asyncio
@@ -15,7 +15,7 @@ class HelloAgentsLLM:
 
     设计理念：
     - 统一配置：只需 LLM_MODEL_ID、LLM_API_KEY、LLM_BASE_URL、LLM_TIMEOUT
-    - 自动适配：根据base_url自动选择适配器（OpenAI/Anthropic/Gemini）
+    - 自动适配：根据provider或base_url自动选择适配器（OpenAI/DeepSeek/Anthropic/Gemini）
     - 统计信息：返回token使用量、耗时等信息，方便日志记录
     - Thinking Model：自动识别并处理推理过程（o1、deepseek-reasoner等）
 
@@ -25,11 +25,21 @@ class HelloAgentsLLM:
     - Google Gemini
     """
 
+    PROVIDER_DEFAULT_BASE_URLS = {
+        "openai": "https://api.openai.com/v1",
+        "deepseek": "https://api.deepseek.com/v1",
+        "anthropic": "https://api.anthropic.com",
+        "claude": "https://api.anthropic.com",
+        "gemini": "https://generativelanguage.googleapis.com",
+        "google": "https://generativelanguage.googleapis.com",
+    }
+
     def __init__(
         self,
         model: Optional[str] = None,
         api_key: Optional[str] = None,
         base_url: Optional[str] = None,
+        provider: Optional[str] = None,
         temperature: float = 0.7,
         max_tokens: Optional[int] = None,
         timeout: Optional[int] = None,
@@ -44,6 +54,7 @@ class HelloAgentsLLM:
             model: 模型名称，默认从 LLM_MODEL_ID 读取
             api_key: API密钥，默认从 LLM_API_KEY 读取
             base_url: 服务地址，默认从 LLM_BASE_URL 读取
+            provider: LLM提供商，支持 openai、deepseek、anthropic、gemini
             temperature: 温度参数，默认0.7
             max_tokens: 最大token数
             timeout: 超时时间（秒），默认从 LLM_TIMEOUT 读取，默认60秒
@@ -51,7 +62,12 @@ class HelloAgentsLLM:
         # 加载配置
         self.model = model or os.getenv("LLM_MODEL_ID")
         self.api_key = api_key or os.getenv("LLM_API_KEY")
-        self.base_url = base_url or os.getenv("LLM_BASE_URL")
+        self.provider = (provider or os.getenv("LLM_PROVIDER") or "").lower() or None
+        self.base_url = (
+            base_url
+            or os.getenv("LLM_BASE_URL")
+            or self.PROVIDER_DEFAULT_BASE_URLS.get(self.provider or "")
+        )
         self.timeout = timeout or int(os.getenv("LLM_TIMEOUT", "60"))
 
         self.temperature = temperature
@@ -71,7 +87,8 @@ class HelloAgentsLLM:
             api_key=self.api_key,
             base_url=self.base_url,
             timeout=self.timeout,
-            model=self.model
+            model=self.model,
+            provider=self.provider,
         )
 
         # 最后一次调用的统计信息（用于流式调用）

@@ -53,6 +53,7 @@ agent.run("分析项目结构并生成报告")
 
 创建 `.env` 文件：
 ```bash
+LLM_PROVIDER=deepseek
 LLM_MODEL_ID=your-model-name
 LLM_API_KEY=your-api-key-here
 LLM_BASE_URL=your-api-base-url
@@ -60,15 +61,25 @@ LLM_BASE_URL=your-api-base-url
 
 ```python
 # 自动检测provider
-llm = HelloAgentsLLM()  # 框架自动检测为modelscope
+llm = HelloAgentsLLM()  # 可通过 LLM_PROVIDER 显式指定，或根据 LLM_BASE_URL 自动检测
 print(f"检测到的provider: {llm.provider}")
+```
+
+DeepSeek API 示例：
+
+```bash
+LLM_PROVIDER=deepseek
+LLM_MODEL_ID=deepseek-chat
+LLM_API_KEY=sk-your-deepseek-api-key
+# 可省略，provider=deepseek 时默认使用 https://api.deepseek.com/v1
+LLM_BASE_URL=https://api.deepseek.com/v1
 ```
 
 > 💡 **智能检测**: 框架会根据API密钥格式和Base URL自动选择合适的provider
 
 ### 支持的LLM提供商
 
-框架基于 **3 种适配器** 支持所有主流 LLM 服务：
+框架基于 **3 种适配器** 支持所有主流 LLM 服务，并显式支持 `LLM_PROVIDER=openai|deepseek|anthropic|gemini`：
 
 #### 1. OpenAI 兼容适配器（默认）
 
@@ -76,7 +87,7 @@ print(f"检测到的provider: {llm.provider}")
 
 | 提供商类型   | 示例服务                               | 配置示例                             |
 | ------------ | -------------------------------------- | ------------------------------------ |
-| **云端 API** | OpenAI、DeepSeek、Qwen、Kimi、智谱 GLM | `LLM_BASE_URL=api.deepseek.com`      |
+| **云端 API** | OpenAI、DeepSeek、Qwen、Kimi、智谱 GLM | `LLM_PROVIDER=deepseek` 或 `LLM_BASE_URL=https://api.deepseek.com/v1` |
 | **本地推理** | vLLM、Ollama、SGLang                   | `LLM_BASE_URL=http://localhost:8000` |
 | **其他兼容** | 任何 OpenAI 格式接口                   | `LLM_BASE_URL=your-endpoint`         |
 
@@ -200,4 +211,3 @@ hello-agents/
 
 **HelloAgents** - 让智能体开发变得简单而强大 🚀
 </div>
-

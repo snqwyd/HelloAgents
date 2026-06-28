@@ -313,6 +313,40 @@ def test_gemini_converts_openai_tool_history_messages():
     assert converted[1].parts[0].function_response.response == {"result": "5"}
 
 
+def test_deepseek_provider_uses_openai_adapter_with_default_base_url():
+    """DeepSeek 应作为 OpenAI 兼容接口使用，并提供默认 API 地址"""
+    with patch.dict("os.environ", {"LLM_API_KEY": "test-key"}, clear=True):
+        llm = HelloAgentsLLM(provider="deepseek", model="deepseek-chat")
+
+    assert llm.provider == "deepseek"
+    assert llm.base_url == "https://api.deepseek.com/v1"
+    assert isinstance(llm._adapter, OpenAIAdapter)
+
+
+def test_deepseek_provider_can_be_read_from_env():
+    """LLM_PROVIDER=deepseek 时无需显式传 base_url"""
+    with patch.dict("os.environ", {
+        "LLM_PROVIDER": "deepseek",
+        "LLM_API_KEY": "test-key",
+        "LLM_MODEL_ID": "deepseek-chat",
+    }, clear=True):
+        llm = HelloAgentsLLM()
+
+    assert llm.provider == "deepseek"
+    assert llm.base_url == "https://api.deepseek.com/v1"
+    assert llm.model == "deepseek-chat"
+    assert isinstance(llm._adapter, OpenAIAdapter)
+
+
+def test_unknown_provider_raises_clear_error():
+    """未知 provider 应给出明确错误"""
+    with patch.dict("os.environ", {"LLM_API_KEY": "test-key"}, clear=True):
+        with pytest.raises(HelloAgentsException) as exc_info:
+            HelloAgentsLLM(provider="unknown", model="test-model", base_url="https://api.test.com/v1")
+
+    assert "不支持的LLM提供商" in str(exc_info.value)
+
+
 class TestLLMFunctionCallingIntegration:
     """集成测试 - 需要真实 LLM"""
 

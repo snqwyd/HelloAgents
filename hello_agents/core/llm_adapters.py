@@ -861,16 +861,34 @@ def create_adapter(
     api_key: str,
     base_url: Optional[str],
     timeout: int,
-    model: str
+    model: str,
+    provider: Optional[str] = None,
 ) -> BaseLLMAdapter:
     """
-    根据base_url自动选择适配器
+    根据 provider 或 base_url 自动选择适配器
 
     检测逻辑：
+    - provider=deepseek/openai -> OpenAIAdapter
+    - provider=anthropic -> AnthropicAdapter
+    - provider=gemini -> GeminiAdapter
     - anthropic.com -> AnthropicAdapter
     - googleapis.com 或 generativelanguage -> GeminiAdapter
     - 其他 -> OpenAIAdapter（默认）
     """
+    if provider:
+        provider_lower = provider.lower()
+
+        if provider_lower in {"openai", "deepseek"}:
+            return OpenAIAdapter(api_key, base_url, timeout, model)
+
+        if provider_lower in {"anthropic", "claude"}:
+            return AnthropicAdapter(api_key, base_url, timeout, model)
+
+        if provider_lower in {"gemini", "google"}:
+            return GeminiAdapter(api_key, base_url, timeout, model)
+
+        raise HelloAgentsException(f"不支持的LLM提供商: {provider}")
+
     if base_url:
         base_url_lower = base_url.lower()
 
@@ -882,4 +900,3 @@ def create_adapter(
 
     # 默认使用OpenAI适配器（兼容所有OpenAI格式接口）
     return OpenAIAdapter(api_key, base_url, timeout, model)
-
